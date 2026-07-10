@@ -2,7 +2,7 @@
  * ADS1115.c
  *
  * Created on: Jul 8, 2026
- * Author: Firmware Team
+ * Author: Adityasinh Sisodiya
  */
 
 #include "ADS1x15.h"
@@ -44,18 +44,19 @@ static bool _writeRegister(ADS1X15_HandleTypeDef *ads,
                            uint8_t reg,
                            uint16_t value)
 {
-    uint8_t data[3];
+    uint8_t data[2];
 
-    data[0] = reg;
-    data[1] = (uint8_t)(value >> 8);
-    data[2] = (uint8_t)(value & 0xFF);
+    data[0] = (uint8_t)(value >> 8);      // MSB
+    data[1] = (uint8_t)(value & 0xFF);    // LSB
 
     HAL_StatusTypeDef status =
-        HAL_I2C_Master_Transmit(
+        HAL_I2C_Mem_Write(
             ads->hi2c,
             address << 1,
+            reg,
+            I2C_MEMADD_SIZE_8BIT,
             data,
-            3,
+            sizeof(data),
             100);
 
     if (status != HAL_OK)
@@ -74,25 +75,13 @@ static uint16_t _readRegister(ADS1X15_HandleTypeDef *ads,
     uint8_t data[2];
 
     HAL_StatusTypeDef status =
-        HAL_I2C_Master_Transmit(
+        HAL_I2C_Mem_Read(
             ads->hi2c,
             address << 1,
-            &reg,
-            1,
-            100);
-
-    if (status != HAL_OK)
-    {
-        ads->error = ADS1X15_ERROR_I2C;
-        return 0;
-    }
-
-    status =
-        HAL_I2C_Master_Receive(
-            ads->hi2c,
-            address << 1,
+            reg,
+            I2C_MEMADD_SIZE_8BIT,
             data,
-            2,
+            sizeof(data),
             100);
 
     if (status != HAL_OK)
